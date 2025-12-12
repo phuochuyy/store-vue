@@ -12,7 +12,7 @@
           <a href="#" class="top-link">Returns</a>
           <a href="#" class="top-link">Orders</a>
           <a href="#" class="cart-link">
-            <span class="cart-icon">🛒</span>
+            <ShoppingCartIcon class="cart-icon" />
             <span class="cart-text">Cart</span>
             <span v-if="cartCount > 0" class="cart-count">{{ cartCount }}</span>
           </a>
@@ -46,7 +46,7 @@
               placeholder="Search Amazon"
             />
             <button @click="handleSearch" class="search-button">
-              🔍
+              <MagnifyingGlassIcon class="search-icon" />
             </button>
           </div>
         </div>
@@ -65,7 +65,7 @@
       <div class="container">
         <div class="nav-left">
           <button class="nav-menu-btn">
-            <span>☰</span>
+            <Bars3Icon class="menu-icon" />
             <span>All</span>
           </button>
           <a href="#" class="nav-link">Best Sellers</a>
@@ -81,6 +81,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import {
+  ShoppingCartIcon,
+  MagnifyingGlassIcon,
+  Bars3Icon
+} from '@heroicons/vue/24/outline'
 
 const router = useRouter()
 const searchQuery = ref('')
@@ -231,10 +236,15 @@ const handleSearch = () => {
   border-radius: 0 4px 4px 0;
   padding: 0 1.5rem;
   cursor: pointer;
-  font-size: 1.2rem;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.search-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #131921;
 }
 
 .search-button:hover {
@@ -290,6 +300,11 @@ const handleSearch = () => {
   cursor: pointer;
   font-size: 0.9rem;
   border-radius: 3px;
+}
+
+.menu-icon {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .nav-menu-btn:hover {

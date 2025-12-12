@@ -22,7 +22,7 @@
             :key="category.id"
             class="category-card"
           >
-            <div class="category-icon">{{ category.icon }}</div>
+            <component :is="category.icon" class="category-icon" />
             <h3>{{ category.name }}</h3>
           </div>
         </div>
@@ -95,19 +95,29 @@ import { onMounted } from 'vue'
 import { useProductsStore } from '@/stores/modules/products'
 import { storeToRefs } from 'pinia'
 import ProductCard from '@/components/product/ProductCard.vue'
+import {
+  DevicePhoneMobileIcon,
+  ShoppingBagIcon,
+  HomeIcon,
+  BookOpenIcon,
+  TrophyIcon,
+  SparklesIcon,
+  PuzzlePieceIcon,
+  TruckIcon
+} from '@heroicons/vue/24/outline'
 
 const productStore = useProductsStore()
 const { dealsProducts, electronicsProducts, featuredProducts, loading } = storeToRefs(productStore)
 
 const categories = [
-  { id: 'electronics', name: 'Electronics', icon: '📱' },
-  { id: 'clothing', name: 'Fashion', icon: '👕' },
-  { id: 'home', name: 'Home & Kitchen', icon: '🏠' },
-  { id: 'books', name: 'Books', icon: '📚' },
-  { id: 'sports', name: 'Sports', icon: '⚽' },
-  { id: 'beauty', name: 'Beauty', icon: '💄' },
-  { id: 'toys', name: 'Toys', icon: '🧸' },
-  { id: 'automotive', name: 'Automotive', icon: '🚗' }
+  { id: 'electronics', name: 'Electronics', icon: DevicePhoneMobileIcon },
+  { id: 'clothing', name: 'Fashion', icon: ShoppingBagIcon },
+  { id: 'home', name: 'Home & Kitchen', icon: HomeIcon },
+  { id: 'books', name: 'Books', icon: BookOpenIcon },
+  { id: 'sports', name: 'Sports', icon: TrophyIcon },
+  { id: 'beauty', name: 'Beauty', icon: SparklesIcon },
+  { id: 'toys', name: 'Toys', icon: PuzzlePieceIcon },
+  { id: 'automotive', name: 'Automotive', icon: TruckIcon }
 ]
 
 const scrollToTop = () => {
@@ -211,8 +221,10 @@ onMounted(() => {
 }
 
 .category-icon {
-  font-size: 2.5rem;
-  margin-bottom: 0.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0 auto 0.5rem;
+  color: #232f3e;
 }
 
 .category-card h3 {
