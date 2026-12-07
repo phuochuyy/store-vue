@@ -1,78 +1,74 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useCartStore } from '@/features/cart/store'
+import { formatPrice } from '@/utils/format'
+import type { Product } from '../types'
+import ProductRating from './ProductRating.vue'
+
+const props = defineProps<{
+  product: Product
+}>()
+
+const cart = useCartStore()
+
+const detailRoute = computed(() => ({
+  name: 'product-detail',
+  params: { id: String(props.product.id) },
+}))
+
+const inStock = computed(() => props.product.stock > 0)
+const canAdd = computed(() => cart.canAdd(props.product))
+const buttonLabel = computed(() => {
+  if (!inStock.value) return 'Out of Stock'
+  if (!canAdd.value) return 'All in Cart'
+  return 'Add to Cart'
+})
+</script>
+
 <template>
-  <div class="product-card" @click="goToDetail">
+  <article class="product-card">
     <div class="product-image-container">
-      <img :src="product.image" :alt="product.name" class="product-image" />
+      <img :src="product.image" :alt="product.name" class="product-image" loading="lazy" />
       <div v-if="product.isPrime" class="prime-badge">Prime</div>
-      <div v-if="product.discount" class="discount-badge">
-        -{{ product.discount }}%
-      </div>
+      <div v-if="product.discount" class="discount-badge">-{{ product.discount }}%</div>
     </div>
-    
+
     <div class="product-info">
-      <h3 class="product-name" :title="product.name">{{ product.name }}</h3>
-      
-      <div class="product-rating" v-if="product.rating">
-        <div class="stars">
-          <span v-for="i in 5" :key="i" class="star">
-            {{ i <= Math.round(product.rating) ? '★' : '☆' }}
-          </span>
-        </div>
-        <span class="rating-text">
-          {{ product.rating }} ({{ product.reviewCount }})
-        </span>
-      </div>
-      
+      <h3 class="product-name" :title="product.name">
+        <RouterLink :to="detailRoute" class="product-link">{{ product.name }}</RouterLink>
+      </h3>
+
+      <ProductRating
+        v-if="product.rating"
+        :rating="product.rating"
+        :review-count="product.reviewCount"
+      />
+
       <div class="product-price">
         <span class="current-price">{{ formatPrice(product.price) }}</span>
         <span v-if="product.originalPrice" class="original-price">
           {{ formatPrice(product.originalPrice) }}
         </span>
       </div>
-      
-      <div v-if="product.brand" class="product-brand">
-        Brand: {{ product.brand }}
-      </div>
-      
+
+      <div v-if="product.brand" class="product-brand">Brand: {{ product.brand }}</div>
+
       <div v-if="product.isPrime" class="prime-info">
         <span class="prime-icon">✓</span>
         Free shipping
       </div>
-      
-      <button 
-        @click.stop="addToCart" 
+
+      <button
+        type="button"
         class="add-to-cart-btn"
-        :disabled="product.stock === 0"
+        :disabled="!canAdd"
+        @click="cart.add(product)"
       >
-        {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+        {{ buttonLabel }}
       </button>
     </div>
-  </div>
+  </article>
 </template>
-
-<script setup lang="ts">
-import { useRouter } from 'vue-router'
-import type { Product } from '@/types'
-
-interface Props {
-  product: Product
-}
-
-const props = defineProps<Props>()
-const router = useRouter()
-
-const formatPrice = (price: number): string => {
-  return new Intl.NumberFormat('en-US').format(price) + ' VND'
-}
-
-const goToDetail = () => {
-  router.push(`/products/${props.product.id}`)
-}
-
-const addToCart = () => {
-  // TODO: Add to cart store
-  console.log('Add to cart:', props.product.id)
-}
-</script>
 
 <style scoped>
 .product-card {
@@ -140,6 +136,10 @@ const addToCart = () => {
   flex-direction: column;
 }
 
+.product-rating {
+  margin-bottom: 0.5rem;
+}
+
 .product-name {
   font-size: 0.95rem;
   font-weight: 500;
@@ -153,21 +153,25 @@ const addToCart = () => {
   min-height: 2.8em;
 }
 
-.product-rating {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+.product-link {
+  color: inherit;
+  text-decoration: none;
 }
 
-.stars {
-  color: #ff9900;
-  font-size: 0.9rem;
+/* Stretch the name link over the whole card so any click opens the detail page. */
+.product-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
-.rating-text {
-  font-size: 0.85rem;
-  color: #0066c0;
+.product-link:focus-visible {
+  outline: none;
+}
+
+.product-card:has(.product-link:focus-visible) {
+  outline: 2px solid #0066c0;
+  outline-offset: 2px;
 }
 
 .product-price {
@@ -210,6 +214,8 @@ const addToCart = () => {
 }
 
 .add-to-cart-btn {
+  position: relative; /* above the stretched link */
+  z-index: 1;
   margin-top: auto;
   width: 100%;
   padding: 0.5rem;

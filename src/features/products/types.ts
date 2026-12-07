@@ -1,3 +1,5 @@
+import type { Component } from 'vue'
+
 export interface Product {
   id: number
   name: string
@@ -18,6 +20,12 @@ export interface Product {
 export interface Category {
   id: string
   name: string
-  icon?: string
+  icon: Component
 }
 
+/** Filters for the product list, as carried in the URL query. */
+export interface ProductFilters {
+  search?: string
+  category?: string
+  deals?: boolean
+}

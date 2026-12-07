@@ -1,9 +1,7 @@
-import { defineStore } from "pinia";
-import { ref, computed } from "vue";
-import type { Product } from "@/types";
+import type { Product } from './types'
 
-// Mock data for development
-const mockProducts: Product[] = [
+/** Mock catalogue used until the product API exists. */
+export const mockProducts: Product[] = [
   {
     id: 1,
     name: "Laptop Dell XPS 15 - Intel Core i7, 16GB RAM, 512GB SSD",
@@ -124,46 +122,4 @@ const mockProducts: Product[] = [
     isPrime: true,
     discount: 25
   }
-];
-
-export const useProductsStore = defineStore('products', () => {
-    const products = ref<Product[]>([]);
-    const loading = ref(false);
-
-    const featuredProducts = computed(() => products.value.slice(0, 8));
-    const dealsProducts = computed(() => 
-      products.value.filter(p => p.discount && p.discount > 20).slice(0, 4)
-    );
-    const electronicsProducts = computed(() => 
-      products.value.filter(p => p.category === 'electronics').slice(0, 4)
-    );
-
-    const fetchProducts = async () => {
-        loading.value = true;
-        try {
-            // Simulate API call
-            await new Promise(resolve => setTimeout(resolve, 500));
-            products.value = mockProducts;
-        } catch (error) {
-            console.error('Error fetching products:', error);
-            // Fallback to mock data
-            products.value = mockProducts;
-        } finally {
-            loading.value = false;
-        }
-    };
-
-    const getProductById = (id: number) => {
-        return products.value.find(p => p.id === id);
-    };
-
-    return {
-        products,
-        loading,
-        featuredProducts,
-        dealsProducts,
-        electronicsProducts,
-        fetchProducts,
-        getProductById
-    };
-});
+]

@@ -23,20 +23,52 @@ TypeScript cannot handle type information for `.vue` imports by default, so we r
 
 See [Vite Configuration Reference](https://vite.dev/config/).
 
+## Project Structure
+
+```
+src/
+├── main.ts, App.vue     # app entry and shell (header, <RouterView>, back-to-top)
+├── assets/              # global CSS
+├── api/                 # shared HTTP client (axios)
+├── components/          # generic UI with no business logic (BackToTop)
+├── features/            # one folder per business domain
+│   ├── products/        #   types, api, store, filters, categories, components/
+│   └── cart/            #   store
+├── layout/              # app-shell pieces that use features (AppHeader)
+├── router/              # routes.ts (route table) and index.ts (router instance)
+├── utils/               # pure helpers (formatPrice)
+└── views/               # one component per route; composes features
+```
+
+Dependency rules:
+
+- `features/*` may import from `api/`, `components/`, `utils/` and other features' types/stores, never from `views/`, `layout/` or `router/`.
+- `components/` and `utils/` import nothing from `features/`.
+- `views/`, `layout/` and `App.vue` compose features.
+- Tests live next to the code in `__tests__/` folders; shared test helpers and fixtures are in `src/__tests__/`.
+
 ## Project Setup
 
 ```sh
-npm install
+yarn install
 ```
 
 ### Compile and Hot-Reload for Development
 
 ```sh
-npm run dev
+yarn dev
 ```
 
 ### Type-Check, Compile and Minify for Production
 
 ```sh
-npm run build
+yarn build
+```
+
+### Run Unit Tests with [Vitest](https://vitest.dev/)
+
+```sh
+yarn test            # run once
+yarn test:watch      # watch mode
+yarn test:coverage   # with coverage report
 ```

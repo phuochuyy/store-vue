@@ -1,3 +1,41 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
+import { Bars3Icon, MagnifyingGlassIcon, ShoppingCartIcon } from '@heroicons/vue/24/outline'
+import { useCartStore } from '@/features/cart/store'
+import { CATEGORIES } from '@/features/products/categories'
+import { parseProductFilters, toProductQuery } from '@/features/products/filters'
+
+const route = useRoute()
+const router = useRouter()
+const { count: cartCount } = storeToRefs(useCartStore())
+
+const searchQuery = ref('')
+const searchCategory = ref('')
+
+// Keep the search box in step with the URL, e.g. after back/forward navigation.
+watch(
+  () => route.query,
+  (query) => {
+    const filters = parseProductFilters(query)
+    searchQuery.value = filters.search ?? ''
+    searchCategory.value = filters.category ?? ''
+  },
+  { immediate: true },
+)
+
+function handleSearch() {
+  const search = searchQuery.value.trim()
+  if (!search && !searchCategory.value) return
+
+  router.push({
+    name: 'products',
+    query: toProductQuery({ search, category: searchCategory.value }),
+  })
+}
+</script>
+
 <template>
   <header class="header">
     <!-- Top bar -->
@@ -11,8 +49,8 @@
           <a href="#" class="top-link">Account & Lists</a>
           <a href="#" class="top-link">Returns</a>
           <a href="#" class="top-link">Orders</a>
-          <a href="#" class="cart-link">
-            <ShoppingCartIcon class="cart-icon" />
+          <a href="#" class="cart-link" :aria-label="`Cart, ${cartCount} items`">
+            <ShoppingCartIcon class="cart-icon" aria-hidden="true" />
             <span class="cart-text">Cart</span>
             <span v-if="cartCount > 0" class="cart-count">{{ cartCount }}</span>
           </a>
@@ -24,31 +62,32 @@
     <div class="header-main">
       <div class="container">
         <div class="logo">
-          <router-link to="/" class="logo-link">
+          <RouterLink :to="{ name: 'home' }" class="logo-link">
             <span class="logo-text-large">amazon</span>
-          </router-link>
+          </RouterLink>
         </div>
 
         <div class="search-container">
-          <div class="search-wrapper">
-            <select class="search-category">
-              <option>All</option>
-              <option>Electronics</option>
-              <option>Fashion</option>
-              <option>Home & Kitchen</option>
-              <option>Books</option>
+          <form class="search-form" role="search" @submit.prevent="handleSearch">
+            <label class="sr-only" for="search-category">Category</label>
+            <select id="search-category" v-model="searchCategory" class="search-category">
+              <option value="">All</option>
+              <option v-for="category in CATEGORIES" :key="category.id" :value="category.id">
+                {{ category.name }}
+              </option>
             </select>
+            <label class="sr-only" for="search-input">Search</label>
             <input
-              type="text"
+              id="search-input"
               v-model="searchQuery"
-              @keyup.enter="handleSearch"
+              type="search"
               class="search-input"
               placeholder="Search Amazon"
             />
-            <button @click="handleSearch" class="search-button">
-              <MagnifyingGlassIcon class="search-icon" />
+            <button type="submit" class="search-button" aria-label="Search">
+              <MagnifyingGlassIcon class="search-icon" aria-hidden="true" />
             </button>
-          </div>
+          </form>
         </div>
 
         <div class="header-actions">
@@ -64,42 +103,24 @@
     <nav class="nav-bar">
       <div class="container">
         <div class="nav-left">
-          <button class="nav-menu-btn">
-            <Bars3Icon class="menu-icon" />
+          <button type="button" class="nav-menu-btn">
+            <Bars3Icon class="menu-icon" aria-hidden="true" />
             <span>All</span>
           </button>
           <a href="#" class="nav-link">Best Sellers</a>
           <a href="#" class="nav-link">New Releases</a>
-          <a href="#" class="nav-link">Today's Deals</a>
+          <RouterLink
+            :to="{ name: 'products', query: toProductQuery({ deals: true }) }"
+            class="nav-link"
+          >
+            Today's Deals
+          </RouterLink>
           <a href="#" class="nav-link">Customer Service</a>
         </div>
       </div>
     </nav>
   </header>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import {
-  ShoppingCartIcon,
-  MagnifyingGlassIcon,
-  Bars3Icon
-} from '@heroicons/vue/24/outline'
-
-const router = useRouter()
-const searchQuery = ref('')
-const cartCount = ref(0) // TODO: Get from cart store
-
-const handleSearch = () => {
-  if (searchQuery.value.trim()) {
-    router.push({
-      path: '/products',
-      query: { search: searchQuery.value }
-    })
-  }
-}
-</script>
 
 <style scoped>
 .header {
@@ -117,9 +138,6 @@ const handleSearch = () => {
 }
 
 .container {
-  max-width: 1500px;
-  margin: 0 auto;
-  padding: 0 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -205,7 +223,7 @@ const handleSearch = () => {
   margin: 0 1rem;
 }
 
-.search-wrapper {
+.search-form {
   display: flex;
   width: 100%;
   height: 40px;
@@ -232,6 +250,7 @@ const handleSearch = () => {
 
 .search-button {
   background: #ff9900;
+  color: inherit;
   border: none;
   border-radius: 0 4px 4px 0;
   padding: 0 1.5rem;
@@ -309,6 +328,15 @@ const handleSearch = () => {
 
 .nav-menu-btn:hover {
   outline: 1px solid white;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .nav-link {
