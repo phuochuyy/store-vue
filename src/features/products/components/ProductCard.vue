@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { useCartStore } from '@/features/cart/store'
 import { formatPrice } from '@/utils/format'
-import type { Product } from '../types'
+import type { Product } from '../schemas'
+import ProductImage from './ProductImage.vue'
 import ProductRating from './ProductRating.vue'
 
 const props = defineProps<{
@@ -15,7 +16,6 @@ const detailRoute = computed(() => ({
   name: 'product-detail',
   params: { id: String(props.product.id) },
 }))
-
 const inStock = computed(() => props.product.stock > 0)
 const canAdd = computed(() => cart.canAdd(props.product))
 const buttonLabel = computed(() => {
@@ -28,7 +28,13 @@ const buttonLabel = computed(() => {
 <template>
   <article class="product-card">
     <div class="product-image-container">
-      <img :src="product.image" :alt="product.name" class="product-image" loading="lazy" />
+      <ProductImage
+        :src="product.image"
+        :alt="product.name"
+        :width="400"
+        :height="400"
+        sizes="(max-width: 480px) 50vw, (max-width: 768px) 33vw, 250px"
+      />
       <div v-if="product.isPrime" class="prime-badge">Prime</div>
       <div v-if="product.discount" class="discount-badge">-{{ product.discount }}%</div>
     </div>
@@ -54,16 +60,11 @@ const buttonLabel = computed(() => {
       <div v-if="product.brand" class="product-brand">Brand: {{ product.brand }}</div>
 
       <div v-if="product.isPrime" class="prime-info">
-        <span class="prime-icon">✓</span>
+        <span class="prime-icon" aria-hidden="true">✓</span>
         Free shipping
       </div>
 
-      <button
-        type="button"
-        class="add-to-cart-btn"
-        :disabled="!canAdd"
-        @click="cart.add(product)"
-      >
+      <button type="button" class="add-to-cart-btn" :disabled="!canAdd" @click="cart.add(product)">
         {{ buttonLabel }}
       </button>
     </div>
@@ -72,9 +73,9 @@ const buttonLabel = computed(() => {
 
 <style scoped>
 .product-card {
-  background: white;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 1rem;
   cursor: pointer;
   transition: all 0.2s;
@@ -85,7 +86,7 @@ const buttonLabel = computed(() => {
 }
 
 .product-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-raised);
   transform: translateY(-2px);
 }
 
@@ -97,37 +98,29 @@ const buttonLabel = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f8f8f8;
+  background: var(--color-surface-muted);
 }
 
-.product-image {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.prime-badge {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  background: #ff9900;
-  color: white;
-  padding: 0.25rem 0.5rem;
-  border-radius: 3px;
-  font-size: 0.75rem;
-  font-weight: bold;
-}
-
+.prime-badge,
 .discount-badge {
   position: absolute;
   top: 0.5rem;
-  right: 0.5rem;
-  background: #e74c3c;
-  color: white;
   padding: 0.25rem 0.5rem;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   font-size: 0.75rem;
   font-weight: bold;
+}
+
+.prime-badge {
+  left: 0.5rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.discount-badge {
+  right: 0.5rem;
+  background: var(--color-sale);
+  color: var(--color-on-sale);
 }
 
 .product-info {
@@ -143,8 +136,8 @@ const buttonLabel = computed(() => {
 .product-name {
   font-size: 0.95rem;
   font-weight: 500;
-  color: #333;
-  margin: 0 0 0.5rem 0;
+  color: var(--color-text);
+  margin: 0 0 0.5rem;
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -170,32 +163,33 @@ const buttonLabel = computed(() => {
 }
 
 .product-card:has(.product-link:focus-visible) {
-  outline: 2px solid #0066c0;
+  outline: 2px solid var(--color-link);
   outline-offset: 2px;
 }
 
 .product-price {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
   margin-bottom: 0.5rem;
 }
 
 .current-price {
   font-size: 1.3rem;
   font-weight: bold;
-  color: #b12704;
+  color: var(--color-price);
 }
 
 .original-price {
   font-size: 0.9rem;
-  color: #888;
+  color: var(--color-text-subtle);
   text-decoration: line-through;
 }
 
 .product-brand {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--color-text-muted);
   margin-bottom: 0.5rem;
 }
 
@@ -204,12 +198,11 @@ const buttonLabel = computed(() => {
   align-items: center;
   gap: 0.25rem;
   font-size: 0.85rem;
-  color: #0066c0;
+  color: var(--color-link);
   margin-bottom: 0.75rem;
 }
 
 .prime-icon {
-  color: #ff9900;
   font-weight: bold;
 }
 
@@ -219,9 +212,10 @@ const buttonLabel = computed(() => {
   margin-top: auto;
   width: 100%;
   padding: 0.5rem;
-  background: #ffd814;
+  background: var(--color-cta);
+  color: var(--color-text);
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
@@ -229,12 +223,11 @@ const buttonLabel = computed(() => {
 }
 
 .add-to-cart-btn:hover:not(:disabled) {
-  background: #f7ca00;
+  background: var(--color-cta-hover);
 }
 
 .add-to-cart-btn:disabled {
-  background: #ccc;
+  background: var(--color-disabled);
   cursor: not-allowed;
 }
 </style>
-

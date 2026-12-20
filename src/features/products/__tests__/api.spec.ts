@@ -1,50 +1,52 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchProducts, MOCK_LATENCY_MS } from '@/features/products/api'
-import { mockProducts } from '@/features/products/mock-data'
+import { describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw/http'
+import { ValiError } from 'valibot'
+import { ApiError } from '@/api/client'
+import { fetchProduct, fetchProducts } from '@/features/products/api'
+import { DEAL_MIN_DISCOUNT } from '@/features/products/filters'
+import { server } from '@/mocks/node'
+import { mockProducts } from '@/mocks/data/products'
+import { apiUrl } from '@/__tests__/helpers'
 
-describe('products api', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
+describe('fetchProducts', () => {
+  it('returns the whole catalogue without filters', async () => {
+    await expect(fetchProducts()).resolves.toEqual(mockProducts)
   })
 
-  afterEach(() => {
-    vi.useRealTimers()
+  it('passes filters and limit to the API', async () => {
+    const deals = await fetchProducts({ deals: true, limit: 2 })
+
+    expect(deals).toHaveLength(2)
+    for (const p of deals) expect(p.discount).toBeGreaterThan(DEAL_MIN_DISCOUNT)
   })
 
-  it('resolves with the catalogue after the simulated latency', async () => {
-    let result: unknown
-    fetchProducts().then((data) => (result = data))
-
-    await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS - 1)
-    expect(result).toBeUndefined()
-
-    await vi.advanceTimersByTimeAsync(1)
-    expect(result).toEqual(mockProducts)
+  it('searches without accents and across words', async () => {
+    const results = await fetchProducts({ search: 'sony  headphones' })
+    expect(results.map((p) => p.id)).toEqual([5])
   })
 
-  it('returns a copy, so changes cannot leak into the mock catalogue', async () => {
-    const pending = fetchProducts()
-    await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS)
-    const products = await pending
+  it('rejects a response that does not match the schema', async () => {
+    server.use(http.get(apiUrl('/products'), () => HttpResponse.json([{ id: 'one' }])))
 
-    products[0]!.name = 'changed'
-    expect(mockProducts[0]!.name).not.toBe('changed')
+    await expect(fetchProducts()).rejects.toBeInstanceOf(ValiError)
+  })
+
+  it('rejects with the API error on a bad query', async () => {
+    await expect(fetchProducts({ search: 'x'.repeat(101) })).rejects.toMatchObject({
+      status: 400,
+    })
   })
 })
 
-describe('mock catalogue', () => {
-  it('has unique ids', () => {
-    const ids = mockProducts.map((p) => p.id)
-    expect(new Set(ids).size).toBe(ids.length)
+describe('fetchProduct', () => {
+  it('returns one product', async () => {
+    await expect(fetchProduct(2)).resolves.toEqual(mockProducts[1])
   })
 
-  it('has valid prices, stock and ratings', () => {
-    for (const p of mockProducts) {
-      expect(p.price).toBeGreaterThan(0)
-      expect(p.stock).toBeGreaterThanOrEqual(0)
-      expect(p.rating).toBeGreaterThanOrEqual(0)
-      expect(p.rating).toBeLessThanOrEqual(5)
-      if (p.originalPrice !== undefined) expect(p.originalPrice).toBeGreaterThan(p.price)
-    }
+  it('rejects with a 404 ApiError for an unknown id', async () => {
+    const error = await fetchProduct(999).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(404)
   })
 })

@@ -1,8 +1,11 @@
-import type { LocationQuery, LocationQueryRaw } from 'vue-router'
-import type { Product, ProductFilters } from './types'
+import * as v from 'valibot'
+import { ProductQuerySchema, type Product, type ProductQuery } from './schemas'
 
 /** A product is a deal when its discount is strictly above this percentage. */
 export const DEAL_MIN_DISCOUNT = 20
+
+/** Filters for the product list, as carried in the page URL. */
+export type ProductFilters = Pick<ProductQuery, 'search' | 'category' | 'deals'>
 
 export function isDeal(product: Product): boolean {
   return (product.discount ?? 0) > DEAL_MIN_DISCOUNT
@@ -31,26 +34,25 @@ export function filterProducts(products: readonly Product[], filters: ProductFil
   })
 }
 
-function firstValue(value: LocationQuery[string] | undefined): string | undefined {
-  const raw = Array.isArray(value) ? value[0] : value
-  return raw?.trim() || undefined
-}
-
-/** Reads filters from a route query, ignoring empty and repeated values. */
-export function parseProductFilters(query: LocationQuery): ProductFilters {
+/** Reads filters from a route query; an invalid query yields no filters. */
+export function parseProductFilters(query: Record<string, unknown>): ProductFilters {
+  const result = v.safeParse(ProductQuerySchema, query)
+  if (!result.success) return {}
+  const { search, category, deals } = result.output
   return {
-    search: firstValue(query.search),
-    category: firstValue(query.category),
-    deals: firstValue(query.deals) === '1',
+    ...(search && { search }),
+    ...(category && { category }),
+    ...(deals && { deals }),
   }
 }
 
-/** Builds a route query from filters, leaving out empty ones. */
-export function toProductQuery(filters: ProductFilters): LocationQueryRaw {
-  const query: LocationQueryRaw = {}
+/** Builds a URL query from filters, leaving out empty ones. */
+export function toProductQuery(filters: ProductQuery): Record<string, string> {
+  const query: Record<string, string> = {}
   const search = filters.search?.trim()
   if (search) query.search = search
   if (filters.category) query.category = filters.category
   if (filters.deals) query.deals = '1'
+  if (filters.limit) query.limit = String(filters.limit)
   return query
 }

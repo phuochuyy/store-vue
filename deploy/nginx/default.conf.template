@@ -1,0 +1,49 @@
+# Rendered by the nginx image at start-up: ${VAR}s that are set in the environment are
+# replaced (API_ORIGIN, IMAGE_ORIGIN); nginx's own $variables are left alone.
+
+# One Cache-Control per path, so every header can be set once at server level
+# (an add_header inside a location would drop all the server-level ones).
+map $uri $cache_control {
+    ~^/assets/   "public, max-age=31536000, immutable";  # hashed file names never change
+    default      "no-cache";                             # index.html etc.: always revalidate
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    add_header Cache-Control $cache_control always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    # Vite emits no inline scripts or styles, so both can stay 'self'.
+    # connect-src lists IMAGE_ORIGIN because the mock service worker fetches images itself.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: ${IMAGE_ORIGIN}; font-src 'self'; connect-src 'self' ${API_ORIGIN} ${IMAGE_ORIGIN}; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    # Turn on once the site is served over HTTPS only:
+    # add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+
+    # A missing hashed file is a real 404, not index.html, so the app can detect a stale deploy.
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    # Single-page app: every other unknown path is a client-side route.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # With a real backend on the same origin, proxy it here and build with VITE_API_URL=/api:
+    # location /api/ {
+    #     proxy_pass http://backend:3000/;
+    # }
+}

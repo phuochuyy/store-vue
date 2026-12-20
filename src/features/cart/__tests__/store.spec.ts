@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { useCartStore } from '@/features/cart/store'
+import { CART_STORAGE_KEY, useCartStore } from '@/features/cart/store'
 import { makeProduct } from '@/__tests__/fixtures/products'
 
 describe('cart store', () => {
@@ -68,5 +69,51 @@ describe('cart store', () => {
 
     cart.clear()
     expect(cart.count).toBe(0)
+  })
+
+  describe('persistence', () => {
+    it('saves the cart to localStorage on every change', async () => {
+      const cart = useCartStore()
+      cart.add(makeProduct({ id: 1 }), 2)
+      await nextTick()
+
+      const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY)!)
+      expect(saved).toEqual([{ product: makeProduct({ id: 1 }), quantity: 2 }])
+    })
+
+    it('restores a saved cart when the store is created', () => {
+      const items = [{ product: makeProduct({ id: 7, price: 50 }), quantity: 3 }]
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+
+      const cart = useCartStore()
+
+      expect(cart.items).toEqual(items)
+      expect(cart.total).toBe(150)
+    })
+
+    it.each([
+      ['corrupt JSON', '{not json'],
+      ['the wrong shape', JSON.stringify([{ product: { id: 'x' }, quantity: 1 }])],
+      ['a zero quantity', JSON.stringify([{ product: makeProduct(), quantity: 0 }])],
+    ])('starts empty and drops %s', (_label, raw) => {
+      localStorage.setItem(CART_STORAGE_KEY, raw)
+
+      const cart = useCartStore()
+
+      expect(cart.items).toEqual([])
+      expect(localStorage.getItem(CART_STORAGE_KEY)).toBeNull()
+    })
+
+    it('keeps working in memory when storage is full', async () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      })
+      const cart = useCartStore()
+
+      cart.add(makeProduct({ id: 1 }))
+      await nextTick()
+
+      expect(cart.count).toBe(1)
+    })
   })
 })

@@ -1,14 +1,49 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import type { Product } from '@/features/products/types'
+import { computed, ref, watch } from 'vue'
+import * as v from 'valibot'
+import { ProductSchema, type Product } from '@/features/products/schemas'
 
-export interface CartItem {
-  product: Product
-  quantity: number
+/** Bump the version when the stored shape changes, so old carts are dropped, not misread. */
+export const CART_STORAGE_KEY = 'cart:v1'
+
+const CartItemSchema = v.object({
+  product: ProductSchema,
+  quantity: v.pipe(v.number(), v.integer(), v.minValue(1)),
+})
+const StoredCartSchema = v.array(CartItemSchema)
+
+export type CartItem = v.InferOutput<typeof CartItemSchema>
+
+/** Reads the saved cart. Missing, corrupt or outdated data gives an empty cart. */
+function loadCart(storage: Storage): CartItem[] {
+  try {
+    const raw = storage.getItem(CART_STORAGE_KEY)
+    if (!raw) return []
+    const result = v.safeParse(StoredCartSchema, JSON.parse(raw))
+    if (result.success) return result.output
+  } catch {
+    // Invalid JSON or storage blocked: fall through and start empty.
+  }
+  try {
+    storage.removeItem(CART_STORAGE_KEY)
+  } catch {
+    // Storage blocked.
+  }
+  return []
 }
 
+function saveCart(storage: Storage, items: CartItem[]): void {
+  try {
+    storage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+  } catch {
+    // Storage can be full or blocked (private mode); the cart still works in memory.
+  }
+}
+
+/** The cart, kept in localStorage so it survives a reload. */
 export const useCartStore = defineStore('cart', () => {
-  const items = ref<CartItem[]>([])
+  const items = ref<CartItem[]>(loadCart(localStorage))
+  watch(items, (value) => saveCart(localStorage, value), { deep: true })
 
   const count = computed(() => items.value.reduce((sum, item) => sum + item.quantity, 0))
   const total = computed(() =>

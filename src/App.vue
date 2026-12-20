@@ -5,7 +5,7 @@ import BackToTop from '@/components/BackToTop.vue'
 
 <template>
   <AppHeader />
-  <main class="app-main">
+  <main id="main" class="app-main" tabindex="-1">
     <RouterView />
   </main>
   <BackToTop />
@@ -14,6 +14,10 @@ import BackToTop from '@/components/BackToTop.vue'
 <style scoped>
 .app-main {
   flex: 1;
-  background: #eaeded;
+  background: var(--color-page);
+}
+
+.app-main:focus {
+  outline: none;
 }
 </style>

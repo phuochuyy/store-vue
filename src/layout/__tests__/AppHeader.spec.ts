@@ -81,11 +81,15 @@ describe('AppHeader', () => {
         route: '/products?search=iphone&category=electronics',
       })
       expect((wrapper.find('.search-input').element as HTMLInputElement).value).toBe('iphone')
-      expect((wrapper.find('.search-category').element as HTMLSelectElement).value).toBe('electronics')
+      expect((wrapper.find('.search-category').element as HTMLSelectElement).value).toBe(
+        'electronics',
+      )
     })
 
     it('clears the search box when leaving the results', async () => {
-      const { wrapper, router } = await mountWithPlugins(AppHeader, { route: '/products?search=iphone' })
+      const { wrapper, router } = await mountWithPlugins(AppHeader, {
+        route: '/products?search=iphone',
+      })
 
       await router.push('/')
       await flushPromises()

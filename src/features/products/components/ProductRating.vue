@@ -26,12 +26,12 @@ const filledStars = computed(() => Math.round(props.rating))
 }
 
 .stars {
-  color: #ff9900;
+  color: var(--color-accent);
   font-size: 0.9rem;
 }
 
 .rating-text {
   font-size: 0.85rem;
-  color: #0066c0;
+  color: var(--color-link);
 }
 </style>

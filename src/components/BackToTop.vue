@@ -13,8 +13,8 @@ function scrollToTop() {
   position: fixed;
   bottom: 2rem;
   right: 2rem;
-  background: #37475a;
-  color: white;
+  background: var(--color-brand-muted);
+  color: var(--color-on-brand);
   border: none;
   padding: 0.75rem 1rem;
   border-radius: 5px;
@@ -27,7 +27,7 @@ function scrollToTop() {
 
 .back-to-top:hover,
 .back-to-top:focus-visible {
-  background: #485769;
+  background: var(--color-brand-muted-hover);
 }
 
 @media (max-width: 768px) {

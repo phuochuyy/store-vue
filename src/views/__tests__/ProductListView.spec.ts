@@ -1,16 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
 import ProductListView from '@/views/ProductListView.vue'
-import { fetchProducts } from '@/features/products/api'
-import { mockProducts } from '@/features/products/mock-data'
-import { mountWithPlugins } from '@/__tests__/helpers'
-
-vi.mock('@/features/products/api', () => ({ fetchProducts: vi.fn() }))
-const fetchMock = vi.mocked(fetchProducts)
+import { mockProducts } from '@/mocks/data/products'
+import { failApi, holdApi, mountWithPlugins, settle } from '@/__tests__/helpers'
 
 async function mountAt(route: string) {
   const mounted = await mountWithPlugins(ProductListView, { route })
-  await flushPromises()
+  await settle()
   return mounted
 }
 
@@ -18,9 +13,17 @@ const names = (wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper']) =>
   wrapper.findAll('.product-name').map((n) => n.text())
 
 describe('ProductListView', () => {
-  beforeEach(() => {
-    fetchMock.mockReset()
-    fetchMock.mockResolvedValue(mockProducts)
+  it('shows a loading state until the products arrive', async () => {
+    const hold = holdApi('/products')
+    const { wrapper } = await mountAt('/products')
+
+    expect(wrapper.find('[role="status"]').text()).toBe('Loading...')
+    expect(wrapper.find('.result-count').exists()).toBe(false)
+
+    hold.release()
+    await settle()
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(wrapper.findAll('.product-card')).toHaveLength(mockProducts.length)
   })
 
   it('lists all products without filters', async () => {
@@ -56,28 +59,46 @@ describe('ProductListView', () => {
   it('shows an empty state with a way back', async () => {
     const { wrapper } = await mountAt('/products?search=zzzz')
 
-    expect(wrapper.find('.empty').text()).toContain('No products match')
-    expect(wrapper.find('.empty a').attributes('href')).toBe('/products')
+    expect(wrapper.find('.status-panel').text()).toContain('No products match')
+    expect(wrapper.find('.status-panel a').attributes('href')).toBe('/products')
+    expect(wrapper.find('.result-count').text()).toBe('0 results')
   })
 
   it('updates when the query changes', async () => {
     const { wrapper, router } = await mountAt('/products?search=iphone')
 
     await router.push('/products?search=sony')
-    await flushPromises()
+    await settle()
 
     expect(names(wrapper)).toEqual(['Sony WH-1000XM5 Wireless Headphones'])
   })
 
   it('shows an error with retry when loading fails', async () => {
-    fetchMock.mockRejectedValueOnce(new Error('Network down'))
+    const api = failApi('/products')
     const { wrapper } = await mountAt('/products')
 
-    expect(wrapper.find('[role="alert"]').text()).toContain('Network down')
+    expect(wrapper.find('[role="alert"]').text()).toContain('Could not load products')
+    expect(wrapper.find('.result-count').exists()).toBe(false)
 
+    api.recover()
     await wrapper.find('[role="alert"] button').trigger('click')
-    await flushPromises()
+    await settle()
 
     expect(wrapper.findAll('.product-card')).toHaveLength(mockProducts.length)
+  })
+
+  it('sets a title per filter and keeps search results out of the index', async () => {
+    await mountAt('/products?category=clothing')
+    await settle()
+    expect(document.title).toBe('Fashion · StoreVue')
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'index, follow',
+    )
+
+    await mountAt('/products?search=sony')
+    await settle()
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex, follow',
+    )
   })
 })

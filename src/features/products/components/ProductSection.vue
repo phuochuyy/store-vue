@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
-import type { Product } from '../types'
+import QueryState from '@/components/QueryState.vue'
+import type { Product } from '../schemas'
 import ProductGrid from './ProductGrid.vue'
 
 defineProps<{
   title: string
-  products: readonly Product[]
+  products: readonly Product[] | undefined
+  status: 'pending' | 'error' | 'success'
   loading?: boolean
   seeAllTo?: RouteLocationRaw
 }>()
+
+defineEmits<{ retry: [] }>()
 </script>
 
 <template>
@@ -18,15 +22,23 @@ defineProps<{
         <h2>{{ title }}</h2>
         <RouterLink v-if="seeAllTo" :to="seeAllTo" class="see-all">See all</RouterLink>
       </div>
-      <div v-if="loading" class="loading">Loading...</div>
-      <ProductGrid v-else :products="products" />
+      <QueryState
+        :status="status"
+        :loading="loading"
+        :empty="!products?.length"
+        error-message="Could not load products. Please try again."
+        empty-message="No products here yet."
+        @retry="$emit('retry')"
+      >
+        <ProductGrid :products="products ?? []" />
+      </QueryState>
     </div>
   </section>
 </template>
 
 <style scoped>
 .product-section {
-  background: white;
+  background: var(--color-surface);
   padding: 2rem 0;
   margin-bottom: 1rem;
 }
@@ -40,11 +52,11 @@ defineProps<{
 
 .section-header h2 {
   font-size: 1.5rem;
-  color: #333;
+  color: var(--color-text);
 }
 
 .see-all {
-  color: #0066c0;
+  color: var(--color-link);
   text-decoration: none;
   font-size: 0.9rem;
 }
@@ -56,6 +68,6 @@ defineProps<{
 .loading {
   text-align: center;
   padding: 3rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 </style>

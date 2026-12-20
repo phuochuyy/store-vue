@@ -34,3 +34,12 @@ coverage
 
 # Vitest
 __screenshots__/
+
+# Local environment overrides
+.env.local
+.env.*.local
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

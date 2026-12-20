@@ -4,8 +4,9 @@ import { toProductQuery } from '../filters'
 </script>
 
 <template>
-  <section class="categories-section">
+  <section class="categories-section" aria-labelledby="categories-heading">
     <div class="container">
+      <h2 id="categories-heading" class="sr-only">Shop by category</h2>
       <ul class="categories-grid">
         <li v-for="category in CATEGORIES" :key="category.id">
           <RouterLink
@@ -13,7 +14,7 @@ import { toProductQuery } from '../filters'
             class="category-card"
           >
             <component :is="category.icon" class="category-icon" aria-hidden="true" />
-            <h3>{{ category.name }}</h3>
+            <span class="category-name">{{ category.name }}</span>
           </RouterLink>
         </li>
       </ul>
@@ -23,7 +24,7 @@ import { toProductQuery } from '../filters'
 
 <style scoped>
 .categories-section {
-  background: white;
+  background: var(--color-surface);
   padding: 2rem 0;
   margin-bottom: 1rem;
 }
@@ -40,9 +41,9 @@ import { toProductQuery } from '../filters'
   height: 100%;
   text-align: center;
   padding: 1rem;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   color: inherit;
   text-decoration: none;
   transition: all 0.2s;
@@ -50,20 +51,22 @@ import { toProductQuery } from '../filters'
 
 .category-card:hover,
 .category-card:focus-visible {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-raised-sm);
   transform: translateY(-2px);
 }
 
 .category-icon {
+  display: block;
   width: 2.5rem;
   height: 2.5rem;
   margin: 0 auto 0.5rem;
-  color: #232f3e;
+  color: var(--color-brand-alt);
 }
 
-.category-card h3 {
+.category-name {
   font-size: 0.9rem;
-  color: #333;
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 @media (max-width: 768px) {

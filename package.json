@@ -1,43 +1,69 @@
 {
-  "name": "ecommerce-web",
+  "name": "store-vue",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.12.0 || >=24.0.0"
+    "node": "^22.22.1 || >=24.0.0"
   },
+  "packageManager": "yarn@1.22.22",
   "scripts": {
     "dev": "vite",
-    "build": "run-p type-check \"build-only {@}\" --",
+    "build": "vue-tsc --build && vite build",
     "preview": "vite preview",
+    "prepare": "simple-git-hooks",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "type-check": "vue-tsc --build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "build-only": "vite build",
-    "type-check": "vue-tsc --build"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@heroicons/vue": "^2.2.0",
+    "@pinia/colada": "^2.0.0",
+    "@unhead/vue": "^3.5.5",
     "@vue/devtools-api": "^8.2.1",
-    "axios": "^1.22.0",
     "pinia": "^4.1.0",
+    "valibot": "^1.6.0",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@tsconfig/node24": "^24.0.6",
     "@types/node": "^24.19.4",
     "@vitejs/plugin-vue": "^6.1.1",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/eslint-config-prettier": "^10.2.0",
+    "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "eslint-plugin-vuejs-accessibility": "^2.6.3",
+    "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
-    "npm-run-all2": "^8.0.4",
+    "jiti": "^2.7.0",
+    "lint-staged": "^17.7.0",
+    "msw": "^3.0.9",
+    "prettier": "^3.10.2",
+    "simple-git-hooks": "^2.14.0",
     "typescript": "~6.0.3",
     "vite": "^8.4.1",
-    "vite-plugin-vue-devtools": "^8.2.1",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.1"
   },
-  "packageManager": "yarn@1.22.22"
+  "simple-git-hooks": {
+    "pre-commit": "yarn lint-staged"
+  },
+  "lint-staged": {
+    "*.{ts,mts,vue}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{css,json,md,yml,yaml,html}": "prettier --write"
+  }
 }

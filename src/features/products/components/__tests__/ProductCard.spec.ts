@@ -4,7 +4,7 @@ import ProductCard from '@/features/products/components/ProductCard.vue'
 import { useCartStore } from '@/features/cart/store'
 import { makeProduct } from '@/__tests__/fixtures/products'
 import { mountWithPlugins } from '@/__tests__/helpers'
-import type { Product } from '@/features/products/types'
+import type { Product } from '@/features/products/schemas'
 
 function mountCard(overrides: Partial<Product> = {}) {
   return mountWithPlugins(ProductCard, { props: { product: makeProduct(overrides) } })
@@ -19,13 +19,33 @@ describe('ProductCard', () => {
     const img = wrapper.find('img')
     expect(img.attributes('src')).toBe('https://img/xps.jpg')
     expect(img.attributes('alt')).toBe('Dell XPS 15')
+    expect(img.attributes('width')).toBe('400')
+    expect(img.attributes('loading')).toBe('lazy')
+  })
+
+  it('offers resized images when the host supports it', async () => {
+    const { wrapper } = await mountCard({ image: 'https://images.unsplash.com/photo-1' })
+    const img = wrapper.find('img')
+
+    expect(img.attributes('src')).toContain('w=400')
+    expect(img.attributes('srcset')).toContain('800w')
+    expect(img.attributes('sizes')).toBeDefined()
+  })
+
+  it('shows a placeholder when the image fails to load', async () => {
+    const { wrapper } = await mountCard({ name: 'Broken' })
+
+    await wrapper.find('img').trigger('error')
+
+    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.find('[role="img"][aria-label="Broken"]').exists()).toBe(true)
   })
 
   describe('price', () => {
     it('formats the price and the original price in VND', async () => {
       const { wrapper } = await mountCard({ price: 24990000, originalPrice: 29990000 })
-      expect(wrapper.find('.current-price').text()).toBe('24,990,000 VND')
-      expect(wrapper.find('.original-price').text()).toBe('29,990,000 VND')
+      expect(wrapper.find('.current-price').text()).toBe('24.990.000\u00a0₫')
+      expect(wrapper.find('.original-price').text()).toBe('29.990.000\u00a0₫')
     })
 
     it('hides the original price when absent', async () => {
@@ -46,13 +66,21 @@ describe('ProductCard', () => {
     })
 
     it('shows the discount percentage, and hides it without a discount', async () => {
-      expect((await mountCard({ discount: 17 })).wrapper.find('.discount-badge').text()).toBe('-17%')
-      expect((await mountCard({ discount: 0 })).wrapper.find('.discount-badge').exists()).toBe(false)
+      expect((await mountCard({ discount: 17 })).wrapper.find('.discount-badge').text()).toBe(
+        '-17%',
+      )
+      expect((await mountCard({ discount: 0 })).wrapper.find('.discount-badge').exists()).toBe(
+        false,
+      )
     })
 
     it('shows the brand when present', async () => {
-      expect((await mountCard({ brand: 'Sony' })).wrapper.find('.product-brand').text()).toBe('Brand: Sony')
-      expect((await mountCard({ brand: undefined })).wrapper.find('.product-brand').exists()).toBe(false)
+      expect((await mountCard({ brand: 'Sony' })).wrapper.find('.product-brand').text()).toBe(
+        'Brand: Sony',
+      )
+      expect((await mountCard({ brand: undefined })).wrapper.find('.product-brand').exists()).toBe(
+        false,
+      )
     })
   })
 

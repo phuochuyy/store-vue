@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import { usePageMeta } from '@/composables/usePageMeta'
+
+usePageMeta({ title: 'Page not found', noindex: true })
+</script>
+
 <template>
   <div class="not-found container">
     <h1>Page not found</h1>
@@ -19,10 +25,10 @@
 
 .not-found p {
   margin-bottom: 1rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .not-found a {
-  color: #0066c0;
+  color: var(--color-link);
 }
 </style>

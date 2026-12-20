@@ -1,21 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
 import App from '@/App.vue'
-import { fetchProducts } from '@/features/products/api'
-import { mockProducts } from '@/features/products/mock-data'
-import { mountWithPlugins } from '@/__tests__/helpers'
-
-vi.mock('@/features/products/api', () => ({ fetchProducts: vi.fn() }))
+import { mountWithPlugins, settle } from '@/__tests__/helpers'
 
 describe('App (integration)', () => {
-  beforeEach(() => {
-    vi.mocked(fetchProducts).mockReset()
-    vi.mocked(fetchProducts).mockResolvedValue(mockProducts)
-  })
-
   it('renders the shell without nesting a second #app element', async () => {
     const { wrapper } = await mountWithPlugins(App)
-    await flushPromises()
+    await settle()
 
     expect(wrapper.find('header.header').exists()).toBe(true)
     expect(wrapper.find('main .home').exists()).toBe(true)
@@ -23,19 +13,26 @@ describe('App (integration)', () => {
     expect(wrapper.find('#app').exists()).toBe(false)
   })
 
+  it('has a skip link to the main content', async () => {
+    const { wrapper } = await mountWithPlugins(App)
+
+    expect(wrapper.find('a.skip-link').attributes('href')).toBe('#main')
+    expect(wrapper.find('main#main').exists()).toBe(true)
+  })
+
   it('search → results → product detail → add to cart', async () => {
     const { wrapper, router } = await mountWithPlugins(App)
-    await flushPromises()
+    await settle()
 
     await wrapper.find('.search-input').setValue('  sony ')
     await wrapper.find('form[role="search"]').trigger('submit')
-    await flushPromises()
+    await settle()
 
     expect(router.currentRoute.value.fullPath).toBe('/products?search=sony')
     expect(wrapper.find('h1').text()).toBe('Results for "sony"')
 
     await wrapper.find('a.product-link').trigger('click')
-    await flushPromises()
+    await settle()
 
     expect(router.currentRoute.value.fullPath).toBe('/products/5')
     expect(wrapper.find('.detail h1').text()).toBe('Sony WH-1000XM5 Wireless Headphones')
@@ -46,7 +43,7 @@ describe('App (integration)', () => {
 
   it('shows the not-found page for unknown URLs', async () => {
     const { wrapper } = await mountWithPlugins(App, { route: '/nowhere' })
-    await flushPromises()
+    await settle()
 
     expect(wrapper.find('main h1').text()).toBe('Page not found')
   })

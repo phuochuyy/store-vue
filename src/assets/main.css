@@ -1,3 +1,60 @@
+/*
+ * Design tokens. Components use these variables, never raw colour values.
+ * Text/background pairs meet WCAG AA contrast (4.5:1 for body text).
+ */
+:root {
+  /* Brand */
+  --color-brand: #131921;
+  --color-brand-alt: #232f3e;
+  --color-brand-muted: #37475a;
+  --color-brand-muted-hover: #485769;
+  --color-accent: #ff9900;
+  --color-accent-hover: #e68900;
+  --color-on-accent: #131921;
+  --color-on-brand: #ffffff;
+  --color-on-brand-muted: #cccccc;
+
+  /* Calls to action */
+  --color-cta: #ffd814;
+  --color-cta-hover: #f7ca00;
+  --color-disabled: #cccccc;
+
+  /* Text */
+  --color-text: #333333;
+  --color-text-muted: #666666;
+  --color-text-subtle: #767676;
+  --color-link: #0066c0;
+
+  /* Status */
+  --color-price: #b12704;
+  --color-sale: #b12704;
+  --color-on-sale: #ffffff;
+  --color-success: #007600;
+  --color-danger: #b12704;
+  --color-danger-bg: #fdecea;
+
+  /* Surfaces */
+  --color-page: #eaeded;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8f8f8;
+  --color-input-addon: #f3f3f3;
+  --color-border: #dddddd;
+  --shadow-raised: 0 4px 12px rgb(0 0 0 / 10%);
+  --shadow-raised-sm: 0 2px 8px rgb(0 0 0 / 10%);
+
+  /* Shape and type */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-pill: 20px;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Layout. Media queries cannot read variables: the one breakpoint, 768px, is repeated there. */
+  --container-max: 1500px;
+  --container-gutter: 1rem;
+}
+
 *,
 *::before,
 *::after {
@@ -7,8 +64,8 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  color: #333;
+  font-family: var(--font-sans);
+  color: var(--color-text);
   line-height: 1.6;
 }
 
@@ -19,7 +76,47 @@ body {
 }
 
 .container {
-  max-width: 1500px;
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 var(--container-gutter);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Shared states for pages that load data. */
+.status-panel {
+  background: var(--color-surface);
+  padding: 3rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.status-panel h1,
+.status-panel p {
+  margin-bottom: 1rem;
+}
+
+.status-panel a {
+  color: var(--color-link);
+}
+
+.status-panel--error {
+  color: var(--color-danger);
+}
+
+.button-secondary {
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
 }

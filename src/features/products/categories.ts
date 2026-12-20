@@ -1,3 +1,4 @@
+import type { Component } from 'vue'
 import {
   BookOpenIcon,
   DevicePhoneMobileIcon,
@@ -8,7 +9,12 @@ import {
   TrophyIcon,
   TruckIcon,
 } from '@heroicons/vue/24/outline'
-import type { Category } from './types'
+
+export interface Category {
+  id: string
+  name: string
+  icon: Component
+}
 
 export const CATEGORIES: readonly Category[] = [
   { id: 'electronics', name: 'Electronics', icon: DevicePhoneMobileIcon },

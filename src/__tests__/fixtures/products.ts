@@ -1,4 +1,4 @@
-import type { Product } from '@/features/products/types'
+import type { Product } from '@/features/products/schemas'
 
 export function makeProduct(overrides: Partial<Product> = {}): Product {
   return {

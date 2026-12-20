@@ -1,36 +1,28 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw/http'
 import ProductDetailView from '@/views/ProductDetailView.vue'
-import { fetchProducts } from '@/features/products/api'
-import { mockProducts } from '@/features/products/mock-data'
 import { useCartStore } from '@/features/cart/store'
+import { server } from '@/mocks/node'
+import { mockProducts } from '@/mocks/data/products'
 import { makeProduct } from '@/__tests__/fixtures/products'
-import { mountWithPlugins } from '@/__tests__/helpers'
-
-vi.mock('@/features/products/api', () => ({ fetchProducts: vi.fn() }))
-const fetchMock = vi.mocked(fetchProducts)
+import { apiUrl, failApi, mountWithPlugins, settle } from '@/__tests__/helpers'
 
 async function mountDetail(id: number) {
   const mounted = await mountWithPlugins(ProductDetailView, {
     route: `/products/${id}`,
     props: { id },
   })
-  await flushPromises()
+  await settle()
   return mounted
 }
 
 describe('ProductDetailView', () => {
-  beforeEach(() => {
-    fetchMock.mockReset()
-    fetchMock.mockResolvedValue(mockProducts)
-  })
-
   it('shows the product details', async () => {
     const { wrapper } = await mountDetail(1)
 
     expect(wrapper.find('h1').text()).toBe(mockProducts[0]!.name)
-    expect(wrapper.find('.current-price').text()).toBe('24,990,000 VND')
-    expect(wrapper.find('.original-price').text()).toBe('29,990,000 VND')
+    expect(wrapper.find('.current-price').text()).toBe('24.990.000\u00a0₫')
+    expect(wrapper.find('.original-price').text()).toBe('29.990.000\u00a0₫')
     expect(wrapper.find('.discount').text()).toBe('-17%')
     expect(wrapper.find('.description').text()).toBe(mockProducts[0]!.description)
     expect(wrapper.find('.stock').text()).toBe('In stock: 15')
@@ -56,7 +48,9 @@ describe('ProductDetailView', () => {
   })
 
   it('disables Add to Cart for out-of-stock products', async () => {
-    fetchMock.mockResolvedValue([makeProduct({ id: 9, stock: 0 })])
+    server.use(
+      http.get(apiUrl('/products/9'), () => HttpResponse.json(makeProduct({ id: 9, stock: 0 }))),
+    )
     const { wrapper } = await mountDetail(9)
 
     expect(wrapper.find('.stock').text()).toBe('Out of stock')
@@ -68,19 +62,43 @@ describe('ProductDetailView', () => {
   it('shows not found for an unknown id', async () => {
     const { wrapper } = await mountDetail(999)
 
-    expect(wrapper.find('.not-found h1').text()).toBe('Product not found')
-    expect(wrapper.find('.not-found a').attributes('href')).toBe('/products')
+    expect(wrapper.find('h1').text()).toBe('Product not found')
+    expect(wrapper.find('.status-panel a').attributes('href')).toBe('/products')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(document.title).toBe('Product not found · StoreVue')
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex, follow',
+    )
   })
 
   it('shows an error with retry when loading fails', async () => {
-    fetchMock.mockRejectedValueOnce(new Error('Network down'))
+    const api = failApi('/products/1')
     const { wrapper } = await mountDetail(1)
 
-    expect(wrapper.find('[role="alert"]').text()).toContain('Network down')
+    expect(wrapper.find('[role="alert"]').text()).toContain('Could not load the product')
 
+    api.recover()
     await wrapper.find('[role="alert"] button').trigger('click')
-    await flushPromises()
+    await settle()
 
     expect(wrapper.find('h1').text()).toBe(mockProducts[0]!.name)
+  })
+
+  it('sets the title, description and product structured data', async () => {
+    await mountDetail(1)
+    await settle()
+
+    expect(document.title).toBe(`${mockProducts[0]!.name} · StoreVue`)
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      mockProducts[0]!.description,
+    )
+    const jsonLd = JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')!.textContent!,
+    )
+    expect(jsonLd).toMatchObject({
+      '@type': 'Product',
+      sku: '1',
+      offers: { priceCurrency: 'VND', price: mockProducts[0]!.price },
+    })
   })
 })

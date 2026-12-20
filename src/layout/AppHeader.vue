@@ -3,10 +3,12 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { Bars3Icon, MagnifyingGlassIcon, ShoppingCartIcon } from '@heroicons/vue/24/outline'
+import { APP_CONFIG } from '@/config/app'
 import { useCartStore } from '@/features/cart/store'
 import { CATEGORIES } from '@/features/products/categories'
 import { parseProductFilters, toProductQuery } from '@/features/products/filters'
 
+const { brand } = APP_CONFIG
 const route = useRoute()
 const router = useRouter()
 const { count: cartCount } = storeToRefs(useCartStore())
@@ -29,7 +31,7 @@ function handleSearch() {
   const search = searchQuery.value.trim()
   if (!search && !searchCategory.value) return
 
-  router.push({
+  return router.push({
     name: 'products',
     query: toProductQuery({ search, category: searchCategory.value }),
   })
@@ -38,11 +40,13 @@ function handleSearch() {
 
 <template>
   <header class="header">
+    <a href="#main" class="skip-link">Skip to content</a>
+
     <!-- Top bar -->
     <div class="header-top">
       <div class="container">
         <div class="header-top-left">
-          <span class="logo-text">amazon</span>
+          <span class="logo-text">{{ brand }}</span>
         </div>
         <div class="header-top-right">
           <a href="#" class="top-link">Deliver to</a>
@@ -63,7 +67,7 @@ function handleSearch() {
       <div class="container">
         <div class="logo">
           <RouterLink :to="{ name: 'home' }" class="logo-link">
-            <span class="logo-text-large">amazon</span>
+            <span class="logo-text-large">{{ brand }}</span>
           </RouterLink>
         </div>
 
@@ -82,7 +86,7 @@ function handleSearch() {
               v-model="searchQuery"
               type="search"
               class="search-input"
-              placeholder="Search Amazon"
+              :placeholder="`Search ${brand}`"
             />
             <button type="submit" class="search-button" aria-label="Search">
               <MagnifyingGlassIcon class="search-icon" aria-hidden="true" />
@@ -100,7 +104,7 @@ function handleSearch() {
     </div>
 
     <!-- Navigation bar -->
-    <nav class="nav-bar">
+    <nav class="nav-bar" aria-label="Main">
       <div class="container">
         <div class="nav-left">
           <button type="button" class="nav-menu-btn">
@@ -124,15 +128,30 @@ function handleSearch() {
 
 <style scoped>
 .header {
-  background: #131921;
-  color: white;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
   position: sticky;
   top: 0;
   z-index: 1000;
 }
 
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  padding: 0.5rem 1rem;
+  background: var(--color-surface);
+  color: var(--color-link);
+  border-radius: var(--radius-md);
+  z-index: 1001;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
 .header-top {
-  background: #232f3e;
+  background: var(--color-brand-alt);
   padding: 0.5rem 0;
   font-size: 0.85rem;
 }
@@ -146,7 +165,7 @@ function handleSearch() {
 .header-top-left .logo-text {
   font-size: 1.2rem;
   font-weight: bold;
-  color: #ff9900;
+  color: var(--color-accent);
 }
 
 .header-top-right {
@@ -156,7 +175,7 @@ function handleSearch() {
 }
 
 .top-link {
-  color: white;
+  color: var(--color-on-brand);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -169,20 +188,25 @@ function handleSearch() {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: white;
+  color: var(--color-on-brand);
   text-decoration: none;
   position: relative;
   padding: 0.5rem;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .cart-link:hover {
-  outline: 1px solid white;
+  outline: 1px solid var(--color-on-brand);
+}
+
+.cart-icon {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .cart-count {
-  background: #ff9900;
-  color: #131921;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   border-radius: 50%;
   width: 20px;
   height: 20px;
@@ -213,7 +237,7 @@ function handleSearch() {
 .logo-text-large {
   font-size: 1.5rem;
   font-weight: bold;
-  color: #ff9900;
+  color: var(--color-accent);
   letter-spacing: -1px;
 }
 
@@ -230,29 +254,34 @@ function handleSearch() {
 }
 
 .search-category {
-  background: #f3f3f3;
+  background: var(--color-input-addon);
   border: none;
-  border-radius: 4px 0 0 4px;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
   padding: 0 0.75rem;
   font-size: 0.85rem;
-  color: #333;
+  color: var(--color-text);
   cursor: pointer;
-  border-right: 1px solid #ddd;
+  border-right: 1px solid var(--color-border);
 }
 
 .search-input {
   flex: 1;
+  min-width: 0;
   border: none;
   padding: 0 1rem;
   font-size: 1rem;
-  outline: none;
+}
+
+.search-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
 .search-button {
-  background: #ff9900;
+  background: var(--color-accent);
   color: inherit;
   border: none;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
   padding: 0 1.5rem;
   cursor: pointer;
   display: flex;
@@ -263,11 +292,11 @@ function handleSearch() {
 .search-icon {
   width: 1.25rem;
   height: 1.25rem;
-  color: #131921;
+  color: var(--color-on-accent);
 }
 
 .search-button:hover {
-  background: #e68900;
+  background: var(--color-accent-hover);
 }
 
 .header-actions {
@@ -280,16 +309,16 @@ function handleSearch() {
   flex-direction: column;
   cursor: pointer;
   padding: 0.5rem;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .account-menu:hover {
-  outline: 1px solid white;
+  outline: 1px solid var(--color-on-brand);
 }
 
 .account-label {
   font-size: 0.75rem;
-  color: #ccc;
+  color: var(--color-on-brand-muted);
 }
 
 .account-title {
@@ -298,7 +327,7 @@ function handleSearch() {
 }
 
 .nav-bar {
-  background: #232f3e;
+  background: var(--color-brand-alt);
   padding: 0.5rem 0;
 }
 
@@ -314,11 +343,11 @@ function handleSearch() {
   gap: 0.5rem;
   background: transparent;
   border: none;
-  color: white;
+  color: var(--color-on-brand);
   padding: 0.5rem;
   cursor: pointer;
   font-size: 0.9rem;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .menu-icon {
@@ -327,44 +356,61 @@ function handleSearch() {
 }
 
 .nav-menu-btn:hover {
-  outline: 1px solid white;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  outline: 1px solid var(--color-on-brand);
 }
 
 .nav-link {
-  color: white;
+  color: var(--color-on-brand);
   text-decoration: none;
   padding: 0.5rem;
   font-size: 0.9rem;
   white-space: nowrap;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .nav-link:hover {
-  outline: 1px solid white;
+  outline: 1px solid var(--color-on-brand);
 }
 
 @media (max-width: 768px) {
-  .header-top-right {
-    gap: 0.5rem;
-    font-size: 0.75rem;
+  /* Keep only the cart in the top bar; the other links do not fit. */
+  .top-link {
+    display: none;
   }
-  
+
+  /* The large logo is enough on small screens. */
+  .header-top-left {
+    visibility: hidden;
+  }
+
+  /* Logo and account on the first row, the search box on a full-width row below. */
+  .header-main .container {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
   .search-container {
+    order: 3;
+    flex-basis: 100%;
     max-width: 100%;
+    margin: 0;
   }
-  
+
+  .search-category {
+    max-width: 6.5rem;
+  }
+
+  .search-button {
+    padding: 0 1rem;
+  }
+
+  .nav-bar .container {
+    overflow: hidden;
+  }
+
   .nav-left {
+    min-width: 0;
     overflow-x: auto;
   }
 }
 </style>
-

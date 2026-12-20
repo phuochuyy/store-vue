@@ -1,98 +1,157 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useProductsStore } from '@/features/products/store'
+import { computed } from 'vue'
+import { useHead } from '@unhead/vue'
+import { useRoute } from 'vue-router'
+import { ApiError } from '@/api/client'
+import QueryState from '@/components/QueryState.vue'
+import { usePageMeta } from '@/composables/usePageMeta'
+import { APP_CONFIG } from '@/config/app'
 import { useCartStore } from '@/features/cart/store'
+import ProductImage from '@/features/products/components/ProductImage.vue'
+import ProductRating from '@/features/products/components/ProductRating.vue'
 import { findCategory } from '@/features/products/categories'
 import { toProductQuery } from '@/features/products/filters'
-import ProductRating from '@/features/products/components/ProductRating.vue'
+import { useProductQuery } from '@/features/products/queries'
 import { formatPrice } from '@/utils/format'
 
 const props = defineProps<{
   id: number
 }>()
 
-const productStore = useProductsStore()
+const route = useRoute()
 const cart = useCartStore()
-const { loading, error } = storeToRefs(productStore)
+const { data: product, status, error, isLoading, refetch } = useProductQuery(() => props.id)
 
-const product = computed(() => productStore.getProductById(props.id))
+const notFound = computed(() => error.value instanceof ApiError && error.value.status === 404)
+
 const categoryName = computed(() => {
-  const id = product.value?.category
-  return findCategory(id)?.name ?? id
+  const category = product.value?.category
+  return findCategory(category)?.name ?? category
 })
 
-onMounted(() => {
-  productStore.fetchProducts()
+usePageMeta({
+  title: () => (notFound.value ? 'Product not found' : product.value?.name),
+  description: () => product.value?.description,
+  noindex: notFound,
+})
+
+/** Product structured data, so search results can show price, stock and rating. */
+const structuredData = computed(() => {
+  const p = product.value
+  if (!p) return undefined
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.name,
+    description: p.description,
+    image: p.image,
+    sku: String(p.id),
+    ...(p.brand && { brand: { '@type': 'Brand', name: p.brand } }),
+    ...(p.reviewCount > 0 && {
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: p.rating,
+        reviewCount: p.reviewCount,
+      },
+    }),
+    offers: {
+      '@type': 'Offer',
+      url: `${APP_CONFIG.siteUrl || window.location.origin}${route.path}`,
+      priceCurrency: 'VND',
+      price: p.price,
+      availability: `https://schema.org/${p.stock > 0 ? 'InStock' : 'OutOfStock'}`,
+      seller: { '@type': 'Organization', name: APP_CONFIG.brand },
+    },
+  }
+  // Escape "<" so a product name can never close the script tag.
+  return JSON.stringify(data).replace(/</g, '\\u003c')
+})
+
+useHead({
+  script: () =>
+    structuredData.value
+      ? [{ type: 'application/ld+json', innerHTML: structuredData.value, key: 'product-jsonld' }]
+      : [],
 })
 </script>
 
 <template>
   <div class="product-detail container">
-    <div v-if="loading" class="status">Loading...</div>
-    <div v-else-if="error" class="status error" role="alert">
-      <p>Could not load the product: {{ error }}</p>
-      <button type="button" @click="productStore.fetchProducts({ force: true })">Retry</button>
-    </div>
-    <div v-else-if="!product" class="status not-found">
+    <div v-if="notFound" class="status-panel">
       <h1>Product not found</h1>
+      <p>This product does not exist or is no longer available.</p>
       <RouterLink :to="{ name: 'products' }">Browse all products</RouterLink>
     </div>
 
-    <article v-else class="detail">
-      <nav class="breadcrumb">
-        <RouterLink :to="{ name: 'products' }">Products</RouterLink>
-        ›
-        <RouterLink
-          :to="{ name: 'products', query: toProductQuery({ category: product.category }) }"
-        >
-          {{ categoryName }}
-        </RouterLink>
-      </nav>
+    <QueryState
+      v-else
+      :status="status"
+      :loading="isLoading"
+      error-message="Could not load the product. Please try again."
+      @retry="refetch()"
+    >
+      <article v-if="product" class="detail">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <RouterLink :to="{ name: 'products' }">Products</RouterLink>
+          <span aria-hidden="true"> › </span>
+          <RouterLink
+            :to="{ name: 'products', query: toProductQuery({ category: product.category }) }"
+          >
+            {{ categoryName }}
+          </RouterLink>
+        </nav>
 
-      <div class="detail-body">
-        <div class="detail-image">
-          <img :src="product.image" :alt="product.name" />
-        </div>
-
-        <div class="detail-info">
-          <h1>{{ product.name }}</h1>
-          <p v-if="product.brand" class="brand">Brand: {{ product.brand }}</p>
-          <ProductRating
-            v-if="product.rating"
-            :rating="product.rating"
-            :review-count="product.reviewCount"
-          />
-
-          <div class="price">
-            <span class="current-price">{{ formatPrice(product.price) }}</span>
-            <span v-if="product.originalPrice" class="original-price">
-              {{ formatPrice(product.originalPrice) }}
-            </span>
-            <span v-if="product.discount" class="discount">-{{ product.discount }}%</span>
+        <div class="detail-body">
+          <div class="detail-image">
+            <ProductImage
+              :src="product.image"
+              :alt="product.name"
+              :width="600"
+              :height="600"
+              sizes="(max-width: 768px) 100vw, 600px"
+              loading="eager"
+            />
           </div>
 
-          <p class="description">{{ product.description }}</p>
+          <div class="detail-info">
+            <h1>{{ product.name }}</h1>
+            <p v-if="product.brand" class="brand">Brand: {{ product.brand }}</p>
+            <ProductRating
+              v-if="product.rating"
+              :rating="product.rating"
+              :review-count="product.reviewCount"
+            />
 
-          <p class="stock" :class="{ 'out-of-stock': product.stock === 0 }">
-            {{ product.stock > 0 ? `In stock: ${product.stock}` : 'Out of stock' }}
-          </p>
-          <p v-if="product.isPrime" class="prime">✓ Free shipping with Prime</p>
+            <div class="price">
+              <span class="current-price">{{ formatPrice(product.price) }}</span>
+              <span v-if="product.originalPrice" class="original-price">
+                {{ formatPrice(product.originalPrice) }}
+              </span>
+              <span v-if="product.discount" class="discount">-{{ product.discount }}%</span>
+            </div>
 
-          <button
-            type="button"
-            class="add-to-cart-btn"
-            :disabled="!cart.canAdd(product)"
-            @click="cart.add(product)"
-          >
-            {{ product.stock === 0 ? 'Out of Stock' : 'Add to Cart' }}
-          </button>
-          <p v-if="cart.quantityOf(product.id) > 0" class="in-cart">
-            In your cart: {{ cart.quantityOf(product.id) }}
-          </p>
+            <p class="description">{{ product.description }}</p>
+
+            <p class="stock" :class="{ 'out-of-stock': product.stock === 0 }">
+              {{ product.stock > 0 ? `In stock: ${product.stock}` : 'Out of stock' }}
+            </p>
+            <p v-if="product.isPrime" class="prime">✓ Free shipping with Prime</p>
+
+            <button
+              type="button"
+              class="add-to-cart-btn"
+              :disabled="!cart.canAdd(product)"
+              @click="cart.add(product)"
+            >
+              {{ product.stock === 0 ? 'Out of Stock' : 'Add to Cart' }}
+            </button>
+            <p v-if="cart.quantityOf(product.id) > 0" class="in-cart" aria-live="polite">
+              In your cart: {{ cart.quantityOf(product.id) }}
+            </p>
+          </div>
         </div>
-      </div>
-    </article>
+      </article>
+    </QueryState>
   </div>
 </template>
 
@@ -102,36 +161,19 @@ onMounted(() => {
   padding-bottom: 2rem;
 }
 
-.status {
-  background: white;
-  padding: 3rem;
-  text-align: center;
-  color: #666;
-}
-
-.status h1,
-.status p {
-  margin-bottom: 1rem;
-}
-
-.status a,
-.breadcrumb a {
-  color: #0066c0;
-}
-
-.error {
-  color: #b12704;
-}
-
 .detail {
-  background: white;
+  background: var(--color-surface);
   padding: 1.5rem;
 }
 
 .breadcrumb {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--color-text-muted);
   margin-bottom: 1rem;
+}
+
+.breadcrumb a {
+  color: var(--color-link);
 }
 
 .detail-body {
@@ -144,14 +186,9 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f8f8f8;
+  background: var(--color-surface-muted);
   min-height: 300px;
-}
-
-.detail-image img {
-  max-width: 100%;
   max-height: 450px;
-  object-fit: contain;
 }
 
 .detail-info {
@@ -166,11 +203,12 @@ onMounted(() => {
 }
 
 .brand {
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .price {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.75rem;
 }
@@ -178,55 +216,56 @@ onMounted(() => {
 .current-price {
   font-size: 1.75rem;
   font-weight: bold;
-  color: #b12704;
+  color: var(--color-price);
 }
 
 .original-price {
-  color: #888;
+  color: var(--color-text-subtle);
   text-decoration: line-through;
 }
 
 .discount {
-  color: #e74c3c;
+  color: var(--color-sale);
   font-weight: bold;
 }
 
 .stock {
-  color: #007600;
+  color: var(--color-success);
   font-weight: 500;
 }
 
 .stock.out-of-stock {
-  color: #b12704;
+  color: var(--color-danger);
 }
 
 .prime {
-  color: #0066c0;
+  color: var(--color-link);
 }
 
 .add-to-cart-btn {
   max-width: 300px;
   padding: 0.75rem;
-  background: #ffd814;
+  background: var(--color-cta);
+  color: var(--color-text);
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
 }
 
 .add-to-cart-btn:hover:not(:disabled) {
-  background: #f7ca00;
+  background: var(--color-cta-hover);
 }
 
 .add-to-cart-btn:disabled {
-  background: #ccc;
+  background: var(--color-disabled);
   cursor: not-allowed;
 }
 
 .in-cart {
   font-size: 0.9rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 768px) {

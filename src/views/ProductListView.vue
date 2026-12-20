@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { storeToRefs } from 'pinia'
-import { useProductsStore } from '@/features/products/store'
-import { filterProducts, parseProductFilters } from '@/features/products/filters'
-import { findCategory } from '@/features/products/categories'
+import QueryState from '@/components/QueryState.vue'
+import { usePageMeta } from '@/composables/usePageMeta'
 import ProductGrid from '@/features/products/components/ProductGrid.vue'
+import { findCategory } from '@/features/products/categories'
+import { parseProductFilters } from '@/features/products/filters'
+import { useProductsQuery } from '@/features/products/queries'
 
 const route = useRoute()
-const productStore = useProductsStore()
-const { products, loading, error } = storeToRefs(productStore)
 
 const filters = computed(() => parseProductFilters(route.query))
-const results = computed(() => filterProducts(products.value, filters.value))
+const { data: products, status, isLoading, refetch } = useProductsQuery(filters)
 
 const title = computed(() => {
   const { search, category, deals } = filters.value
@@ -22,8 +21,12 @@ const title = computed(() => {
   return 'All Products'
 })
 
-onMounted(() => {
-  productStore.fetchProducts()
+const count = computed(() => products.value?.length ?? 0)
+
+usePageMeta({
+  title,
+  // Search result pages are thin, near-duplicate content: keep them out of the index.
+  noindex: () => Boolean(filters.value.search),
 })
 </script>
 
@@ -31,21 +34,24 @@ onMounted(() => {
   <div class="product-list container">
     <header class="list-header">
       <h1>{{ title }}</h1>
-      <p v-if="!loading && !error" class="result-count">
-        {{ results.length }} {{ results.length === 1 ? 'result' : 'results' }}
+      <p v-if="status === 'success'" class="result-count">
+        {{ count }} {{ count === 1 ? 'result' : 'results' }}
       </p>
     </header>
 
-    <div v-if="loading" class="status">Loading...</div>
-    <div v-else-if="error" class="status error" role="alert">
-      <p>Could not load products: {{ error }}</p>
-      <button type="button" @click="productStore.fetchProducts({ force: true })">Retry</button>
-    </div>
-    <div v-else-if="results.length === 0" class="status empty">
-      <p>No products match your search.</p>
-      <RouterLink :to="{ name: 'products' }">Browse all products</RouterLink>
-    </div>
-    <ProductGrid v-else :products="results" />
+    <QueryState
+      :status="status"
+      :loading="isLoading"
+      :empty="count === 0"
+      error-message="Could not load products. Please try again."
+      @retry="refetch()"
+    >
+      <template #empty>
+        <p>No products match your search.</p>
+        <RouterLink :to="{ name: 'products' }">Browse all products</RouterLink>
+      </template>
+      <ProductGrid :products="products ?? []" />
+    </QueryState>
   </div>
 </template>
 
@@ -68,26 +74,7 @@ onMounted(() => {
 }
 
 .result-count {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
-}
-
-.status {
-  background: white;
-  padding: 3rem;
-  text-align: center;
-  color: #666;
-}
-
-.status p {
-  margin-bottom: 1rem;
-}
-
-.status a {
-  color: #0066c0;
-}
-
-.error {
-  color: #b12704;
 }
 </style>

@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn format:check
+      - run: yarn type-check
+      - run: yarn test
+
+  e2e:
+    name: End-to-end tests (vite preview)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn playwright install --with-deps chromium
+      - run: yarn test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-preview
+          path: playwright-report/
+          retention-days: 7
+
+  docker:
+    name: Docker image (nginx, headers, CSP)
+    runs-on: ubuntu-latest
+    env:
+      E2E_BASE_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v5
+      - run: >
+          docker build --tag storevue:ci
+          --build-arg VITE_API_MOCKING=true
+          --build-arg VITE_SITE_URL=$E2E_BASE_URL .
+      - run: docker run --detach --name storevue --publish 8080:80 storevue:ci
+      - name: Wait for nginx and check the SPA fallback
+        run: |
+          for i in $(seq 1 30); do curl -fsS "$E2E_BASE_URL/" > /dev/null && break; sleep 1; done
+          curl -fsS "$E2E_BASE_URL/products/1" | grep -q '<div id="app">'
+          curl -fsSI "$E2E_BASE_URL/" | grep -i 'content-security-policy'
+      # Run the whole suite against nginx, so the CSP is tested with the real app.
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn playwright install --with-deps chromium
+      - run: yarn test:e2e
+      - if: failure()
+        run: docker logs storevue
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-docker
+          path: playwright-report/
+          retention-days: 7
