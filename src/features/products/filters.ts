@@ -11,12 +11,12 @@ export function isDeal(product: Product): boolean {
   return (product.discount ?? 0) > DEAL_MIN_DISCOUNT
 }
 
-/** Lowercases and strips diacritics, so "dien thoai" matches "Điện thoại". */
+/** Lowercases and strips diacritics, so "zurich" matches "Zürich". */
 function normalize(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
-    .replace(/đ/gi, 'd')
+    .replace(/\u0111/gi, 'd') // d with stroke has no NFD decomposition
     .toLowerCase()
 }
 
